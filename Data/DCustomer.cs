@@ -1,18 +1,15 @@
-﻿using Microsoft.Data.SqlClient;
+﻿using Entity;
+using Microsoft.Data.SqlClient;
 using System;
 using System.Collections.Generic;
 using System.Data;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
-using Entity;
 
 namespace Data
 {
     public class DCustomer
     {
+        private string connectionString = "Data Source=.;Database=INVOICESADB;Integrated Security=True;TrustServerCertificate=True";
 
-        private string connectionString= "Server=HUGO\\SQLEXPRESS01;Database=INVOICESADB;Integrated Security=True; TrustServerCertificate=true";
         public List<Customer> Read()
         {
             List<Customer> customers = new List<Customer>();
@@ -23,26 +20,66 @@ namespace Data
                 command.CommandType = CommandType.StoredProcedure;
 
                 connection.Open();
-
                 using (SqlDataReader reader = command.ExecuteReader())
                 {
                     while (reader.Read())
                     {
-                        Customer c = new Customer
+                        customers.Add(new Customer
                         {
                             CustomerID = Convert.ToInt32(reader["customer_id"]),
                             Name = reader["name"].ToString(),
-                            Address = reader["address"] != DBNull.Value ? reader["address"].ToString() : string.Empty,
-                            Phone = reader["phone"] != DBNull.Value ? reader["phone"].ToString() : string.Empty,
+                            Address = reader["address"].ToString(),
+                            Phone = reader["phone"].ToString(),
                             Active = Convert.ToBoolean(reader["active"])
-                        };
-
-                        customers.Add(c);
+                        });
                     }
                 }
             }
-
             return customers;
+        }
+
+        public void Create(Customer c)
+        {
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("sp_CreateCustomer", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@name", c.Name);
+                cmd.Parameters.AddWithValue("@address", c.Address);
+                cmd.Parameters.AddWithValue("@phone", c.Phone);
+
+                connection.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public void Update(Customer c)
+        {
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("sp_UpdateCustomer", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@customer_id", c.CustomerID);
+                cmd.Parameters.AddWithValue("@name", c.Name);
+                cmd.Parameters.AddWithValue("@address", c.Address);
+                cmd.Parameters.AddWithValue("@phone", c.Phone);
+
+                connection.Open();
+                cmd.ExecuteNonQuery();
+            }
+        }
+
+        public void Delete(int id)
+        {
+            using (SqlConnection connection = new SqlConnection(connectionString))
+            {
+                SqlCommand cmd = new SqlCommand("sp_DeleteCustomer", connection);
+                cmd.CommandType = CommandType.StoredProcedure;
+                cmd.Parameters.AddWithValue("@customer_id", id);
+
+                connection.Open();
+                cmd.ExecuteNonQuery();
+            }
         }
     }
 }
